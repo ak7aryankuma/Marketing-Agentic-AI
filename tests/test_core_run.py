@@ -45,10 +45,10 @@ def test_model_override_is_local_to_one_call(monkeypatch):
             models.append(state.get("model"))
             return super().invoke(state)
 
-    monkeypatch.setattr(config, "OPENAI_MODEL", "default-model")
+    monkeypatch.setattr(config, "GEMINI_MODEL", "default-model")
     monkeypatch.setattr("core.run.get_marketing_graph", lambda: RecordingGraph())
 
     run_agent("Write a post", model="override-model")
-    assert config.OPENAI_MODEL == "default-model"
+    assert config.GEMINI_MODEL == "default-model"
     run_agent("Write another post")
     assert models == ["override-model", "default-model"]

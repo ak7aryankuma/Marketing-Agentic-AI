@@ -70,3 +70,9 @@ class JsonStorage:
 
     def save_crm_segments(self, data: list[dict]) -> None:
         self._write(config.CRM_SEGMENTS_FILE, data)
+
+    def load_campaigns(self) -> list[dict]:
+        return self._read(config.CAMPAIGNS_FILE)
+
+    def save_campaigns(self, data: list[dict]) -> None:
+        self._write(config.CAMPAIGNS_FILE, data)

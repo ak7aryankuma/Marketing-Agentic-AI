@@ -19,12 +19,12 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from typing_extensions import TypedDict, Annotated, NotRequired
 
 from config import config
+from models.model_factory import get_chat_model
 from prompts.templates import get_router_prompt
 from agents.sub_agents import (
     build_complaints_agent,
@@ -64,12 +64,8 @@ def route_intent(state: GraphState) -> GraphState:
     """Classify the latest user message into an intent label."""
     user_input = state["messages"][-1].content if state["messages"] else ""
     router_prompt = get_router_prompt()
-    model = state.get("model") or config.OPENAI_MODEL
-    llm = ChatOpenAI(
-        model=model,
-        temperature=0,
-        api_key=config.OPENAI_API_KEY,
-    )
+    model = state.get("model") or config.GEMINI_MODEL
+    llm = get_chat_model(model=model, temperature=0)
     chain = router_prompt | llm
     result = chain.invoke({"user_input": user_input})
     intent = result.content.strip().lower()
@@ -79,19 +75,19 @@ def route_intent(state: GraphState) -> GraphState:
 
 
 def complaints_node(state: GraphState) -> GraphState:
-    agent = _get_complaints_agent(state.get("model") or config.OPENAI_MODEL)
+    agent = _get_complaints_agent(state.get("model") or config.GEMINI_MODEL)
     result = agent.invoke({"messages": state["messages"]})
     return {"messages": result["messages"], "intent": state["intent"]}
 
 
 def posting_node(state: GraphState) -> GraphState:
-    agent = _get_posting_agent(state.get("model") or config.OPENAI_MODEL)
+    agent = _get_posting_agent(state.get("model") or config.GEMINI_MODEL)
     result = agent.invoke({"messages": state["messages"]})
     return {"messages": result["messages"], "intent": state["intent"]}
 
 
 def funnel_node(state: GraphState) -> GraphState:
-    agent = _get_funnel_agent(state.get("model") or config.OPENAI_MODEL)
+    agent = _get_funnel_agent(state.get("model") or config.GEMINI_MODEL)
     result = agent.invoke({"messages": state["messages"]})
     return {"messages": result["messages"], "intent": state["intent"]}
 

@@ -17,8 +17,8 @@ from main import app
 def stub_models(monkeypatch):
     observed = {"calls": [], "built": [], "barrier": None}
 
-    class StubChatOpenAI:
-        def __init__(self, *, model, temperature, api_key):
+    class StubChatModel:
+        def __init__(self, *, model, temperature=None, **kwargs):
             self.model = model
 
         def invoke(self, values):
@@ -43,12 +43,15 @@ def stub_models(monkeypatch):
         observed["built"].append(model.model)
         return StubAgent(model.model)
 
+    def stub_get_chat_model(*, model=None, temperature=None, **kwargs):
+        return StubChatModel(model=model or config.GEMINI_MODEL, temperature=temperature)
+
     caches = (graph._get_complaints_agent, graph._get_posting_agent, graph._get_funnel_agent)
     for cache in caches:
         cache.cache_clear()
-    monkeypatch.setattr(config, "OPENAI_MODEL", "default-model")
-    monkeypatch.setattr(graph, "ChatOpenAI", StubChatOpenAI)
-    monkeypatch.setattr(sub_agents, "ChatOpenAI", StubChatOpenAI)
+    monkeypatch.setattr(config, "GEMINI_MODEL", "default-model")
+    monkeypatch.setattr(graph, "get_chat_model", stub_get_chat_model)
+    monkeypatch.setattr(sub_agents, "get_chat_model", stub_get_chat_model)
     monkeypatch.setattr(graph, "get_router_prompt", RouterPrompt)
     monkeypatch.setattr(sub_agents, "create_react_agent", create_agent)
     monkeypatch.setattr(graph, "_graph", graph.build_marketing_graph())
@@ -67,7 +70,7 @@ def test_router_and_agent_use_each_calls_model_and_reuse_matching_cache(stub_mod
         result = run_agent(intent, model=override)
         assert result.reply == expected
         assert result.intent == intent
-        assert config.OPENAI_MODEL == "default-model"
+        assert config.GEMINI_MODEL == "default-model"
 
     assert stub_models["calls"] == [
         (node, model)
@@ -89,7 +92,7 @@ def test_concurrent_overrides_stay_with_their_own_requests(stub_models, intent):
     assert sorted(stub_models["calls"]) == sorted(
         (node, model) for node in ("router", "agent") for model in ("model-a", "model-b")
     )
-    assert config.OPENAI_MODEL == "default-model"
+    assert config.GEMINI_MODEL == "default-model"
 
 
 def test_direct_graph_call_without_model_uses_default(stub_models):
@@ -99,8 +102,8 @@ def test_direct_graph_call_without_model_uses_default(stub_models):
 
 
 def test_cli_override_does_not_mutate_default(monkeypatch):
-    monkeypatch.setattr(config, "OPENAI_MODEL", "default-model")
-    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key-for-ci")
+    monkeypatch.setattr(config, "GEMINI_MODEL", "default-model")
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-gemini-key-for-ci")
     models = []
 
     def fake_run(message, history=None, *, model=None):
@@ -113,4 +116,4 @@ def test_cli_override_does_not_mutate_default(monkeypatch):
     result = CliRunner().invoke(app, ["chat", "--model", "override-model"], input="post\nquit\n")
     assert result.exit_code == 0, result.output
     assert models == ["override-model"]
-    assert config.OPENAI_MODEL == "default-model"
+    assert config.GEMINI_MODEL == "default-model"

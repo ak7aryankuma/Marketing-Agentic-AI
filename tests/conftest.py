@@ -19,10 +19,14 @@ def isolated_data_dir(tmp_path, monkeypatch):
     monkeypatch.setattr("config.config.BUSINESS_PROFILE_FILE", str(data_dir / "business_profile.json"))
     monkeypatch.setattr("config.config.AUDIENCE_PERSONAS_FILE", str(data_dir / "audience_personas.json"))
     monkeypatch.setattr("config.config.CRM_SEGMENTS_FILE", str(data_dir / "crm_segments.json"))
+    monkeypatch.setattr("config.config.CAMPAIGNS_FILE", str(data_dir / "campaigns.json"))
 
     from storage import set_storage
     from storage.json_storage import JsonStorage
 
     set_storage(JsonStorage())
 
-    monkeypatch.setenv("OPENAI_API_KEY", "test-key-for-ci")
+    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key-for-ci")
+    monkeypatch.setattr("config.config.LLM_PROVIDER", "gemini")
+    monkeypatch.setattr("config.config.GEMINI_API_KEY", "test-gemini-key-for-ci")

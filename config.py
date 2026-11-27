@@ -6,10 +6,25 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _optional_int(name: str) -> int | None:
+    raw = os.getenv(name, "").strip()
+    return int(raw) if raw else None
+
+
 class Config:
-    OPENAI_API_KEY: str = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o")
-    OPENAI_TEMPERATURE: float = float(os.getenv("OPENAI_TEMPERATURE", "0.7"))
+    LLM_PROVIDER: str = os.getenv("LLM_PROVIDER", "gemini")
+    GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+    GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY", "")
+    GEMINI_TEMPERATURE: float = float(os.getenv("GEMINI_TEMPERATURE", "0.7"))
+    GEMINI_MAX_OUTPUT_TOKENS: int | None = _optional_int("GEMINI_MAX_OUTPUT_TOKENS")
+    GEMINI_TIMEOUT: float = float(os.getenv("GEMINI_TIMEOUT", "60.0"))
+    GEMINI_MAX_RETRIES: int = int(os.getenv("GEMINI_MAX_RETRIES", "3"))
+    GEMINI_STREAMING: bool = os.getenv("GEMINI_STREAMING", "false").lower() == "true"
+
+    # Optional Vertex AI authentication
+    GOOGLE_GENAI_USE_VERTEXAI: bool = os.getenv("GOOGLE_GENAI_USE_VERTEXAI", "false").lower() == "true"
+    GOOGLE_CLOUD_PROJECT: str = os.getenv("GOOGLE_CLOUD_PROJECT", "")
+    GOOGLE_CLOUD_LOCATION: str = os.getenv("GOOGLE_CLOUD_LOCATION", "us-central1")
 
     # LangSmith
     LANGCHAIN_TRACING_V2: bool = os.getenv("LANGCHAIN_TRACING_V2", "false").lower() == "true"
@@ -25,6 +40,7 @@ class Config:
     BUSINESS_PROFILE_FILE: str = os.path.join(DATA_DIR, "business_profile.json")
     AUDIENCE_PERSONAS_FILE: str = os.path.join(DATA_DIR, "audience_personas.json")
     CRM_SEGMENTS_FILE: str = os.path.join(DATA_DIR, "crm_segments.json")
+    CAMPAIGNS_FILE: str = os.path.join(DATA_DIR, "campaigns.json")
 
 
 config = Config()

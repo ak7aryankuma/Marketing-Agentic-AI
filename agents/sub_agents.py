@@ -7,10 +7,10 @@ thin helper that returns a plain string response.
 
 from __future__ import annotations
 
-from langchain_openai import ChatOpenAI
+from langchain_core.language_models.chat_models import BaseChatModel
 from langgraph.prebuilt import create_react_agent
 
-from config import config
+from models.model_factory import get_chat_model
 from prompts.templates import (
     get_complaints_prompt,
     get_posting_prompt,
@@ -19,17 +19,12 @@ from prompts.templates import (
 from tools.complaint_tools import COMPLAINT_TOOLS
 from tools.social_tools import POSTING_TOOLS
 from tools.email_tools import EMAIL_TOOLS
-from tools.publisher_tools import PUBLISHER_TOOLS
 from tools.funnel_tools import FUNNEL_TOOLS
 from tools.audience_tools import AUDIENCE_TOOLS
 
 
-def _make_llm(temperature: float | None = None, *, model: str | None = None) -> ChatOpenAI:
-    return ChatOpenAI(
-        model=model or config.OPENAI_MODEL,
-        temperature=temperature if temperature is not None else config.OPENAI_TEMPERATURE,
-        api_key=config.OPENAI_API_KEY,
-    )
+def _make_llm(temperature: float | None = None, *, model: str | None = None) -> BaseChatModel:
+    return get_chat_model(model=model, temperature=temperature)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -57,7 +52,7 @@ def build_posting_agent(*, model: str | None = None):
     prompt = get_posting_prompt()
     return create_react_agent(
         model=llm,
-        tools=POSTING_TOOLS + EMAIL_TOOLS + PUBLISHER_TOOLS + AUDIENCE_TOOLS,
+        tools=POSTING_TOOLS + EMAIL_TOOLS + AUDIENCE_TOOLS,
         prompt=prompt,
     )
 

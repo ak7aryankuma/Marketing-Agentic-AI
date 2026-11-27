@@ -36,12 +36,12 @@ def run_agent(
     Args:
         message: User input text.
         history: Optional prior conversation messages for multi-turn chat.
-        model: Optional OpenAI model override for this turn only (e.g. gpt-4o-mini).
+        model: Optional Gemini model override for this turn only (e.g. gemini-2.5-pro).
 
     Returns:
         AgentResult with reply text, routed intent, and full message history.
     """
-    selected_model = model or config.OPENAI_MODEL
+    selected_model = model or config.GEMINI_MODEL
     graph = get_marketing_graph()
     conversation: list[BaseMessage] = list(history or [])
     conversation.append(HumanMessage(content=message.strip()))

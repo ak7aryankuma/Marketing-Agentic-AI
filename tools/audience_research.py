@@ -887,34 +887,19 @@ def _site_research_context(site: dict[str, Any]) -> str:
     return " ".join(p.strip() for p in parts if p and p.strip())
 
 
-def _resolve_openai_api_key(openai_api_key: str | None = None) -> str:
-    if openai_api_key and openai_api_key.strip():
-        return openai_api_key.strip()
-    try:
-        from config import config
-
-        return config.OPENAI_API_KEY or ""
-    except Exception:
-        return ""
-
-
 def _analyze_with_llm(
     site_context: str,
     brand: str,
     url: str,
-    openai_api_key: str | None = None,
 ) -> dict[str, Any] | None:
-    api_key = _resolve_openai_api_key(openai_api_key)
-    if not api_key:
+    from models.model_factory import get_chat_model, has_valid_credentials
+
+    if not has_valid_credentials():
         return None
     try:
-        from config import config
-        from langchain_openai import ChatOpenAI
-
-        llm = ChatOpenAI(
-            model=getattr(config, "OPENAI_MODEL", "gpt-4o"),
+        llm = get_chat_model(
             temperature=0.35,
-            api_key=api_key,
+            response_mime_type="application/json",
         )
         prompt = f"""You are a B2B audience researcher. Analyze ONLY the website content below.
 Return valid JSON (no markdown) with this shape:
@@ -965,14 +950,13 @@ def _analyze_site_content(
     url: str,
     industry: str,
     platforms: list[str],
-    openai_api_key: str | None = None,
 ) -> dict[str, Any]:
     context = _site_research_context(site)
     offerings = _extract_offerings(context, site)
     key_phrases = _extract_key_phrases_from_site(site)
     pain_points = _pain_points_from_online_presence(context, offerings, site)
 
-    llm_result = _analyze_with_llm(context, brand, url, openai_api_key)
+    llm_result = _analyze_with_llm(context, brand, url)
     if llm_result:
         for persona in llm_result.get("personas", []):
             persona.setdefault("source", "website")
@@ -1055,7 +1039,6 @@ def personas_from_website(
     site: dict[str, Any],
     product_name: str | None = None,
     existing_audience: str | None = None,
-    openai_api_key: str | None = None,
 ) -> dict[str, Any]:
     title = site.get("title") or product_name or "Your business"
     description = site.get("description") or site.get("snippet") or ""
@@ -1092,7 +1075,7 @@ def personas_from_website(
             "analysis_source": "fallback",
         }
 
-    result = _analyze_site_content(site, brand, url, industry, platforms, openai_api_key)
+    result = _analyze_site_content(site, brand, url, industry, platforms)
     if existing_audience and not result.get("suggested_target_audience"):
         result["suggested_target_audience"] = existing_audience
     return result
@@ -1159,7 +1142,6 @@ def research_audience(
     product_name: str | None = None,
     description: str | None = None,
     existing_audience: str | None = None,
-    openai_api_key: str | None = None,
 ) -> dict[str, Any]:
     if segment and segment_leads:
         result = personas_from_segment(segment, segment_leads, product_name)
@@ -1178,4 +1160,4 @@ def research_audience(
         site["description"] = description
     site = _enrich_site_with_social_crawl(site)
 
-    return personas_from_website(site, product_name, existing_audience, openai_api_key)
+    return personas_from_website(site, product_name, existing_audience)

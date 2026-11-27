@@ -49,3 +49,9 @@ class StorageProtocol(Protocol):
 
     def save_crm_segments(self, data: list[dict]) -> None:
         ...
+
+    def load_campaigns(self) -> list[dict]:
+        ...
+
+    def save_campaigns(self, data: list[dict]) -> None:
+        ...

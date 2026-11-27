@@ -50,14 +50,14 @@ def test_no_hardcoded_secrets_in_source() -> None:
 
 def test_env_example_uses_placeholders() -> None:
     env_example = (REPO_ROOT / ".env.example").read_text()
-    assert "sk-..." in env_example
+    assert "your-gemini-api-key-here" in env_example
     assert "ls__..." in env_example
     for pattern in SECRET_PATTERNS:
         assert not pattern.search(env_example), f".env.example contains a real secret pattern: {pattern.pattern}"
 
 
 def test_config_does_not_log_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("OPENAI_API_KEY", "super-secret-test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "super-secret-test-key")
     from importlib import reload
 
     import config

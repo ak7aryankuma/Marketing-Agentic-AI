@@ -1,98 +1,52 @@
-# Contributing to Loopmark Agent
+# Contributing to Marketing Agentic AI
 
-Thanks for helping improve the open-source marketing agent. This guide covers local setup, tests, pull requests, and what belongs in OSS vs the planned paid layer.
+Thank you for contributing to **Marketing Agentic AI**! Please follow these guidelines to keep the codebase clean, tested, and aligned with its standalone architecture.
 
-## Development setup
+## Code of Conduct
 
-Requirements: Python 3.10+.
+All contributors are expected to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-```bash
-git clone https://github.com/loopmark-opensource/loopmark-agent.git
-cd loopmark-agent
+## Local Development Setup
+
+### Backend (Python 3.10+)
+
+```powershell
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-cp .env.example .env        # add your OPENAI_API_KEY for live chat
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev,api]"
+copy .env.example .env
 ```
 
-Run the CLI:
+### Frontend (Node.js 20+)
 
-```bash
-loopmark-agent chat
-# or
-python main.py chat
+```powershell
+cd frontend
+npm install
+npm run dev
 ```
 
-## Tests
+## Running Tests & Checks
 
-CI uses a placeholder key so unit tests never call OpenAI:
+Unit tests mock the Gemini provider so no live API key is required:
 
-```bash
-OPENAI_API_KEY=test-key-for-ci pytest
+```powershell
+# Backend test suite
+.\.venv\Scripts\pytest.exe tests/ -v
+
+# Security & dependency audits
+.\.venv\Scripts\bandit.exe -c bandit.yaml -r .
+.\.venv\Scripts\pip-audit.exe
+
+# Frontend tests & production build
+cd frontend
+npm test
+npm run build
 ```
 
-With coverage:
+## Pull Request Guidelines
 
-```bash
-OPENAI_API_KEY=test-key-for-ci pytest --cov=. --cov-report=term-missing
-```
-
-Security scans (also run in CI):
-
-```bash
-bandit -c bandit.yaml -r .
-pip-audit
-```
-
-Rebuild the docs site after editing `scripts/build_docs_site.py`:
-
-```bash
-python scripts/build_docs_site.py
-```
-
-## Claim an issue before you start
-
-To avoid two people solving the same thing, **every task must be assigned before you work on it**.
-
-1. Find an open issue with no assignee (`good first issue` is a good start).
-2. Comment `/assign` on it. A bot assigns you, or tells you who already has it.
-3. Open your PR with `Closes #<number>` in the description.
-
-Rules:
-
-- One person per issue; first `/assign` wins. Ask on the issue if it looks abandoned.
-- Up to 2 open assigned issues per contributor. Comment `/unassign` to release one.
-- If there is no PR activity for 14 days, maintainers may unassign you so someone else can pick it up.
-- PRs from non-maintainers fail the **Issue assignment** check unless they close an issue assigned to their author. The check is required on both `main` and `dev`, so such PRs cannot be merged. For a fix with no issue yet, open the issue first.
-
-## Pull request expectations
-
-1. Get assigned to the issue (see above), then fork and branch from `main` or `dev` (`git checkout -b fix/short-description`). Both are kept in sync automatically.
-2. Keep changes focused — one concern per PR when practical.
-3. Match existing style (type hints, small tools, no unrelated refactors).
-4. Add or update tests for behavior changes.
-5. Do not commit `.env`, credentials, or `data/` (may contain PII).
-6. Open the PR against the branch you started from (`main` or `dev`) with a short summary and test plan.
-
-## OSS vs paid boundary
-
-**In scope for this repo (OSS):** CLI agents, tools, local storage, audience research (website + CRM import), publishing helpers that use the user's own API keys, docs, and tests.
-
-**Out of scope here (roadmap / paid layer):** hosted web UI, credential vault, OAuth social connect, managed scheduler workers, orgs/RBAC, Stripe billing. Track those under the epic [#1](https://github.com/loopmark-opensource/loopmark-agent/issues/1) and related roadmap issues — comment there rather than implementing them in OSS PRs unless maintainers ask.
-
-## Reporting bugs and features
-
-Use the GitHub issue templates:
-
-- **Bug report** — what broke, steps to reproduce, environment
-- **Feature request** — problem, proposed approach, OSS vs paid
-
-Please search existing issues first.
-
-## Discoverability
-
-Ideas for SEO, GitHub topics, and external listings live in [docs/DISCOVERABILITY.md](docs/DISCOVERABILITY.md).
-
-## Releasing
-
-Maintainers: PyPI setup and the release checklist are in [docs/RELEASING.md](docs/RELEASING.md).
+1. Keep changes focused and modular — avoid unrelated refactors.
+2. Preserve the centralized Gemini model factory (`models/model_factory.py`); do not instantiate LLM clients directly inside agents or tools.
+3. Preserve the standalone architecture: do **not** add external social media OAuth flows or automatic publishing integrations.
+4. Add or update unit tests for any new or modified behavior.
+5. Never commit `.env`, API keys, or `data/` files.

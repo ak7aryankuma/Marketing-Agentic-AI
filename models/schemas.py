@@ -114,6 +114,33 @@ class BusinessProfile(BaseModel):
     updated_at: datetime = Field(default_factory=utcnow)
 
 
+# ──────────────────────────────────────────────
+# Standalone Campaigns & Manual Assets
+# ──────────────────────────────────────────────
+
+class CampaignAsset(BaseModel):
+    id: str = Field(default_factory=lambda: new_id("ASSET"))
+    title: str = ""
+    platform: str = "general"
+    content: str
+    subject: str = ""
+    hashtags: list[str] = Field(default_factory=list)
+    notes: str = ""
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
+class MarketingCampaign(BaseModel):
+    id: str = Field(default_factory=lambda: new_id("CMPN"))
+    name: str
+    overview: str = ""
+    strategy: str = ""
+    audience_research: str = ""
+    assets: list[CampaignAsset] = Field(default_factory=list)
+    metadata: dict[str, str] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
+
+
 class AudiencePersona(BaseModel):
     id: str = Field(default_factory=lambda: new_id("PERSONA"))
     name: str
